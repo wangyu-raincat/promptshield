@@ -1,5 +1,7 @@
 # PromptShield — Local-First LLM Privacy & PII Redaction
 
+![PromptShield demo: paste a contract, PII is redacted locally, the reply is restored](docs/demo.gif)
+
 PromptShield intercepts sensitive data (names, emails, phones, SSN/IDs, credit cards, API keys, monetary amounts, and organizations) before it leaves your machine, replaces it with reversible placeholders (`[PERSON_1]`, `[EMAIL_1]`, `[AMOUNT_1]`), and restores the original values seamlessly in both JSON and SSE-streamed LLM responses.
 
 ## Project Structure
