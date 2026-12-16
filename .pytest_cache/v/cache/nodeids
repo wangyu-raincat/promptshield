@@ -1,0 +1,13 @@
+[
+  "tests/test_core.py::test_detect_and_redact_all_pii_types",
+  "tests/test_core.py::test_identical_entities_reuse_same_placeholder",
+  "tests/test_core.py::test_luhn_rejects_non_credit_card_numbers",
+  "tests/test_core.py::test_overlapping_entities_resolved_by_priority_and_length",
+  "tests/test_core.py::test_redact_messages_handles_string_and_multipart",
+  "tests/test_core.py::test_restore_preserves_unknown_brackets",
+  "tests/test_proxy.py::test_proxy_chat_completions_non_streaming",
+  "tests/test_proxy.py::test_proxy_chat_completions_sse_streaming",
+  "tests/test_proxy.py::test_proxy_playground_and_health",
+  "tests/test_proxy.py::test_sse_buffer_nested_bracket_recovery",
+  "tests/test_proxy.py::test_sse_buffer_state_machine_split_chunks"
+]
