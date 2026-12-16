@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptShield — Local LLM Privacy Playground</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --border: #243044;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --badge-bg: rgba(56, 189, 248, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(19, 26, 38, 0.85);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-weight: 600;
+    }
+    main {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 24px 40px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      background: #1b2434;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #06121e;
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.danger { color: var(--red); }
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      background: #0c121c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      resize: vertical;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 980px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .output-box {
+      background: #0c121c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 220px;
+      max-height: 380px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .token {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--badge-bg);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🛡️ PromptShield</span>
+      <span class="pill" id="mode-pill">Local Mock Proxy</span>
+    </div>
+    <div class="status" id="health-status">Checking proxy...</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <h2>1. Input Prompt / Sensitive Document</h2>
+        <div class="presets">
+          <button type="button" onclick="loadPreset('contract')">Sample: NDA Contract</button>
+          <button type="button" onclick="loadPreset('support')">Sample: Support Ticket</button>
+          <button type="button" onclick="loadPreset('apikey')">Sample: API Key Leak</button>
+          <button type="button" class="danger" onclick="clearVault()">Clear Vault</button>
+        </div>
+      </div>
+      <textarea id="prompt-input" placeholder="Paste sensitive text, contracts, emails, SSNs, or API keys here..."></textarea>
+      <div class="controls">
+        <label class="toggle">
+          <input type="checkbox" id="stream-toggle" checked />
+          Use SSE Streaming (<code>stream=true</code> + split-chunk restoration)
+        </label>
+        <button type="button" class="primary" onclick="runDemo()">Redact &amp; Send to Proxy</button>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <h2>2. Outbound Redacted Payload</h2>
+          <span class="status" id="redacted-count">0 entities</span>
+        </div>
+        <div class="output-box" id="redacted-output">Click "Redact &amp; Send to Proxy" to inspect what the LLM actually receives.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>3. Bidirectional Vault</h2>
+          <span class="status" id="vault-count">0 mappings</span>
+        </div>
+        <div class="output-box" style="padding: 4px 8px;">
+          <table>
+            <thead>
+              <tr><th>Placeholder</th><th>Original Value</th></tr>
+            </thead>
+            <tbody id="vault-table">
+              <tr><td colspan="2" style="color: var(--muted);">No mappings yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>4. Restored LLM Response</h2>
+          <span class="status" id="stream-status">Idle</span>
+        </div>
+        <div class="output-box" id="restored-output">The restored response (with original PII seamlessly put back) will appear here.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      contract: `Consulting Agreement between Acme Cloud Inc. and Dr. Alice Vance.\nContact: alice.vance@acmecloud.io | Phone: +1 (415) 555-0192\nCompensation: $45,000 USD payable upon delivery.\nTax ID: 123-45-6789. Please confirm with Dr. Alice Vance before Friday.`,
+      support: `From: Marcus Chen <marcus.chen@fintech.co>\nPhone: 138-0013-8000\nIssue: Customer Marcus Chen was charged $1,299.50 twice on card 4111 1111 1111 1111.\nPlease refund $1,299.50 to marcus.chen@fintech.co.`,
+      apikey: `Hi team, my script failed with:\nOPENAI_API_KEY=sk-proj-abc123def456ghi789jkl012mno345\nOwner: Sarah Jenkins (sarah.j@startup.ai)\nBudget cap: $2,500. Can you debug this?`
+    };
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function highlightTokens(text) {
+      return escapeHtml(text).replace(/(\[[A-Z][A-Z0-9_]*_\d+\])/g, '<span class="token">$1</span>');
+    }
+
+    function loadPreset(key) {
+      document.getElementById('prompt-input').value = PRESETS[key] || '';
+    }
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        document.getElementById('health-status').textContent =
+          `Online • ${data.mock_mode ? 'Mock LLM Mode' : 'Upstream Mode'} • Vault: ${data.vault_size}`;
+        document.getElementById('mode-pill').textContent =
+          data.mock_mode ? 'Local Mock Proxy' : 'Upstream Proxy';
+      } catch (err) {
+        document.getElementById('health-status').textContent = 'Proxy unreachable';
+      }
+    }
+
+    async function refreshVault() {
+      const res = await fetch('/v1/mappings');
+      const data = await res.json();
+      const entries = Object.entries(data.mappings || {});
+      document.getElementById('vault-count').textContent = `${entries.length} mappings`;
+      const tbody = document.getElementById('vault-table');
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="2" style="color: var(--muted);">No mappings yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries
+        .map(([ph, orig]) => `<tr><td><span class="token">${escapeHtml(ph)}</span></td><td>${escapeHtml(orig)}</td></tr>`)
+        .join('');
+    }
+
+    async function clearVault() {
+      await fetch('/v1/mappings/clear', { method: 'POST' });
+      await refreshVault();
+      await refreshHealth();
+    }
+
+    async function runDemo() {
+      const text = document.getElementById('prompt-input').value.trim();
+      if (!text) return;
+      const stream = document.getElementById('stream-toggle').checked;
+
+      // 1. Preview exact redacted payload
+      const redactRes = await fetch('/v1/redact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const redactData = await redactRes.json();
+      document.getElementById('redacted-output').innerHTML = highlightTokens(redactData.redacted_text);
+      document.getElementById('redacted-count').textContent = `${redactData.entities.length} entities`;
+      await refreshVault();
+
+      // 2. Call OpenAI-compatible /v1/chat/completions
+      const restoredBox = document.getElementById('restored-output');
+      const streamStatus = document.getElementById('stream-status');
+      restoredBox.textContent = '';
+
+      if (!stream) {
+        streamStatus.textContent = 'Requesting JSON...';
+        const resp = await fetch('/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            stream: false,
+            messages: [{ role: 'user', content: text }]
+          })
+        });
+        const data = await resp.json();
+        restoredBox.textContent = data.choices?.[0]?.message?.content || '';
+        streamStatus.textContent = 'Completed (JSON)';
+      } else {
+        streamStatus.textContent = 'Streaming SSE...';
+        const resp = await fetch('/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            stream: true,
+            messages: [{ role: 'user', content: text }]
+          })
+        });
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (payload === '[DONE]') {
+              streamStatus.textContent = 'Completed (SSE)';
+              continue;
+            }
+            try {
+              const parsed = JSON.parse(payload);
+              const delta = parsed.choices?.[0]?.delta?.content;
+              if (delta) restoredBox.textContent += delta;
+            } catch (_) {}
+          }
+        }
+      }
+      await refreshVault();
+      await refreshHealth();
+    }
+
+    loadPreset('contract');
+    refreshHealth();
+    refreshVault();
+  </script>
+</body>
+</html>
