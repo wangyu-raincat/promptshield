@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PromptShield</title>
+  <style>
+    body {
+      width: 280px;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      padding: 8px 10px;
+      background: #1e293b;
+      border-radius: 8px;
+    }
+    select, button {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.clear {
+      width: 100%;
+      margin-top: 8px;
+      padding: 7px;
+      color: #f87171;
+      font-weight: 600;
+    }
+    .stat {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>🛡️ PromptShield</span>
+    <span class="stat" id="count-label">0 protected</span>
+  </h1>
+
+  <div class="row">
+    <label for="enabled-toggle">Protection Active</label>
+    <input type="checkbox" id="enabled-toggle" checked />
+  </div>
+
+  <div class="row">
+    <label for="mode-select">Engine Mode</label>
+    <select id="mode-select">
+      <option value="local">Local (Offline)</option>
+      <option value="proxy">Local Proxy (:8000)</option>
+    </select>
+  </div>
+
+  <button class="clear" id="clear-btn">Clear Session Vault</button>
+  <script src="popup.js"></script>
+</body>
+</html>
